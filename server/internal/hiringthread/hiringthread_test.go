@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tonypine/job-search-hub/server/internal/chatcompletions"
 	"github.com/tonypine/job-search-hub/server/internal/store"
@@ -34,23 +35,31 @@ func (model *fakeModel) CompleteJSON(_ context.Context, request chatcompletions.
 
 func startHackerNews(t *testing.T) string {
 	t.Helper()
+	// The thread is this month's, posted an hour ago: a thread's jobs stay open
+	// for threadLifetime after it, so a fixed date would close them as time passes.
+	posted := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	month := posted.Format("January 2006")
+	previous := posted.AddDate(0, -1, 0)
+	at := func(offset time.Duration) string { return posted.Add(offset).Format(time.RFC3339) }
 	routes := http.NewServeMux()
 	routes.HandleFunc("GET /api/v1/search_by_date", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("tags") != "story,author_whoishiring" {
 			http.Error(w, "unexpected tags", http.StatusBadRequest)
 			return
 		}
-		fmt.Fprint(w, `{"hits":[
-			{"objectID":"200","title":"Ask HN: Who wants to be hired? (October 2026)","created_at":"2026-10-01T15:02:07Z"},
-			{"objectID":"201","title":"Ask HN: Who is hiring? (October 2026)","created_at":"2026-10-01T15:02:07Z"},
-			{"objectID":"100","title":"Ask HN: Who is hiring? (September 2026)","created_at":"2026-09-01T15:01:17Z"}]}`)
+		fmt.Fprintf(w, `{"hits":[
+			{"objectID":"200","title":"Ask HN: Who wants to be hired? (%[1]s)","created_at":%[2]q},
+			{"objectID":"201","title":"Ask HN: Who is hiring? (%[1]s)","created_at":%[2]q},
+			{"objectID":"100","title":"Ask HN: Who is hiring? (%[3]s)","created_at":%[4]q}]}`,
+			month, at(0), previous.Format("January 2006"), previous.Format(time.RFC3339))
 	})
 	routes.HandleFunc("GET /api/v1/items/201", func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprint(w, `{"id":201,"children":[
-			{"id":301,"created_at":"2026-10-01T15:05:00Z","text":"Acme | Senior Frontend Engineer, Office Manager | REMOTE (Americas) | React, TypeScript<p>Apply at acme.example/jobs"},
-			{"id":302,"created_at":"2026-10-01T15:06:00Z","text":"Globex | Rust Engineer | ONSITE in Berlin"},
-			{"id":303,"created_at":"2026-10-01T15:07:00Z","text":"Initech &amp; Co | We are a remote-first React shop, more soon."},
-			{"id":304,"created_at":"2026-10-01T15:08:00Z","text":""}]}`)
+		fmt.Fprintf(w, `{"id":201,"children":[
+			{"id":301,"created_at":%q,"text":"Acme | Senior Frontend Engineer, Office Manager | REMOTE (Americas) | React, TypeScript<p>Apply at acme.example/jobs"},
+			{"id":302,"created_at":%q,"text":"Globex | Rust Engineer | ONSITE in Berlin"},
+			{"id":303,"created_at":%q,"text":"Initech &amp; Co | We are a remote-first React shop, more soon."},
+			{"id":304,"created_at":%q,"text":""}]}`,
+			at(3*time.Minute), at(4*time.Minute), at(5*time.Minute), at(6*time.Minute))
 	})
 	server := httptest.NewServer(routes)
 	t.Cleanup(server.Close)
