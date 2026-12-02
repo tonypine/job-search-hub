@@ -756,7 +756,7 @@ struct JourneyBoard: View {
                 Lane(title: "GitHub", symbol: "chevron.left.forwardslash.chevron.right") {
                     JourneyStep(symbol: "arrow.triangle.merge", tone: .accent, title: "#67 merges into main", text: "Squash merge. ci runs on the merge commit.")
                     Arrow()
-                    JourneyStep(symbol: "checkmark.seal", tone: .positive, title: "ci passes", text: "server-static, server-test, macos, android: the same gate as today.")
+                    JourneyStep(symbol: "checkmark.seal", tone: .positive, title: "ci passes", text: "backend-static, backend-test, macos, android: the same gate as today.")
                     Arrow()
                     JourneyStep(symbol: "shippingbox", tone: .accent, title: "release builds what changed", text: "macos/ changed: build, sign, verify the Mac bundle. android/ didn't: no APK.")
                     Arrow()

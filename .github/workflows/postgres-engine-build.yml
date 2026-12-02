@@ -11,7 +11,7 @@
 #
 # A run on demand builds and checks whatever the recipe has; with `publish` it
 # also publishes the build as a new release, which the lock must then pin.
-name: postgres-engine
+name: postgres-engine-build
 
 on:
   pull_request:
@@ -19,13 +19,13 @@ on:
     paths:
       - scripts/postgres-engine/**
       - server/postgres-engine.lock
-      - .github/workflows/postgres-engine.yml
+      - .github/workflows/postgres-engine-build.yml
   push:
     branches: [main]
     paths:
       - scripts/postgres-engine/**
       - server/postgres-engine.lock
-      - .github/workflows/postgres-engine.yml
+      - .github/workflows/postgres-engine-build.yml
   workflow_dispatch:
     inputs:
       publish:

@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      server: ${{ steps.flags.outputs.server }}
+      backend: ${{ steps.flags.outputs.backend }}
       macos: ${{ steps.flags.outputs.macos }}
       android: ${{ steps.flags.outputs.android }}
       scripts: ${{ steps.flags.outputs.scripts }}
@@ -43,7 +43,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          server=false macos=false android=false scripts=false ci=false all=false
+          backend=false macos=false android=false scripts=false ci=false all=false
 
           case "$EVENT" in
             pull_request) base=$PR_BASE ;;
@@ -63,13 +63,13 @@ jobs:
             while IFS= read -r file; do
               case "$file" in
                 # The Mac's bundle builds the server's commands too.
-                server/cmd/*|server/go.mod|server/go.sum) server=true macos=true ;;
-                server/*) server=true ;;
+                server/cmd/*|server/go.mod|server/go.sum) backend=true macos=true ;;
+                server/*) backend=true ;;
                 macos/*) macos=true ;;
                 android/*) android=true ;;
                 # The Mac's Postgres engine has a workflow of its own,
-                # postgres-engine.yml; no job here runs its recipe.
-                scripts/postgres-engine/*|.github/workflows/postgres-engine.yml) ;;
+                # postgres-engine-build.yml; no job here runs its recipe.
+                scripts/postgres-engine/*|.github/workflows/postgres-engine-build.yml) ;;
                 # The macos job runs it on a real bundle.
                 scripts/release/verify-app.sh) scripts=true macos=true ;;
                 scripts/*) scripts=true ;;
@@ -79,18 +79,18 @@ jobs:
           fi
 
           if [ "$all" = true ]; then
-            server=true macos=true android=true scripts=true ci=true
+            backend=true macos=true android=true scripts=true ci=true
           fi
 
           {
-            echo "server=$server"
+            echo "backend=$backend"
             echo "macos=$macos"
             echo "android=$android"
             echo "scripts=$scripts"
             echo "ci=$ci"
           } | tee -a "$GITHUB_OUTPUT"
 
-  server-static:
+  backend-static:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -151,9 +151,9 @@ jobs:
   # The whole Go suite against a throwaway Postgres 18. Every store and tool
   # test migrates a brand-new database through testdatabase.New, so a migration
   # that doesn't apply fails here; there is no separate migration job.
-  server-test:
+  backend-test:
     needs: changes
-    if: needs.changes.outputs.server == 'true'
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -193,7 +193,9 @@ jobs:
       # 17 cluster to 18. 18's brings the client: the runner's own is older,
       # and pg_dump refuses a newer server. The PATH entry wins over
       # pg_wrapper, which could pick another. No default clusters: they would
-      # want port 5432, which the service has.
+      # want port 5432, which the service has. The runner image may ship a
+      # version with its cluster already made, so any cluster of 17 or 18 left
+      # after the install is dropped, then none may remain.
       - name: Install Postgres 17 and 18
         working-directory: .
         run: |
@@ -209,8 +211,12 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends postgresql-17 postgresql-18
           for major in 17 18; do
             test -x "/usr/lib/postgresql/$major/bin/initdb"
+            for cluster in $(ls "/etc/postgresql/$major" 2>/dev/null); do
+              echo "dropping the $major/$cluster cluster the runner left"
+              sudo pg_dropcluster --stop "$major" "$cluster"
+            done
             if ls "/etc/postgresql/$major" 2>/dev/null | grep -q .; then
-              echo "::error::installing postgresql-$major created a cluster"
+              echo "::error::a postgresql-$major cluster is still there"
               exit 1
             fi
           done
@@ -512,7 +518,7 @@ jobs:
   # The one check branch protection requires. Add every new job to `needs`.
   ci:
     if: always()
-    needs: [changes, server-static, server-test, macos, android, release-scripts]
+    needs: [changes, backend-static, backend-test, macos, android, release-scripts]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

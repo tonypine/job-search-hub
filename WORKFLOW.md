@@ -87,10 +87,10 @@ and `README.md` before planning.
 ## Validation commands
 
 CI is the full gate. `.github/workflows/ci.yml` runs on every pull request and reports one required
-check, `ci`, which passes when none of its jobs failed: `server-static` (gofmt, go vet, staticcheck,
-go mod tidy), `server-test` (the whole Go suite against Postgres 18), `macos` and `android`. Jobs
-for parts of the repo a PR doesn't touch skip. Locally, run only the cheap, targeted checks below,
-and leave the rest to CI.
+check, `ci`, which passes when none of its jobs failed: `backend-static` (gofmt, go vet,
+staticcheck, go mod tidy), `backend-test` (the whole Go suite against Postgres 18), `macos` and
+`android`. Jobs for parts of the repo a PR doesn't touch skip. Locally, run only the cheap, targeted
+checks below, and leave the rest to CI.
 
 For `server/` changes, run these. The sandbox can write only to the workspace and `/tmp`, so point
 the Go build cache there:
@@ -108,7 +108,7 @@ skip without it. Agent sessions do not get the repo's `.env`, so that variable i
 A package needs the database when its tests use `internal/testdatabase`:
 
 - Run `go test` on the changed packages that don't need the database. Don't run `go test ./...`.
-- Record each changed package that needs the database as `verified by CI (server-test)` in
+- Record each changed package that needs the database as `verified by CI (backend-test)` in
   the PR's testing evidence. Do not fake, stub out, or delete
   those tests to get a green run.
 - Never read, copy, or create `.env` files.
