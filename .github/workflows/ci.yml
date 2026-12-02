@@ -193,7 +193,9 @@ jobs:
       # 17 cluster to 18. 18's brings the client: the runner's own is older,
       # and pg_dump refuses a newer server. The PATH entry wins over
       # pg_wrapper, which could pick another. No default clusters: they would
-      # want port 5432, which the service has.
+      # want port 5432, which the service has. The runner image may ship a
+      # version with its cluster already made, so any cluster of 17 or 18 left
+      # after the install is dropped, then none may remain.
       - name: Install Postgres 17 and 18
         working-directory: .
         run: |
@@ -209,8 +211,12 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends postgresql-17 postgresql-18
           for major in 17 18; do
             test -x "/usr/lib/postgresql/$major/bin/initdb"
+            for cluster in $(ls "/etc/postgresql/$major" 2>/dev/null); do
+              echo "dropping the $major/$cluster cluster the runner left"
+              sudo pg_dropcluster --stop "$major" "$cluster"
+            done
             if ls "/etc/postgresql/$major" 2>/dev/null | grep -q .; then
-              echo "::error::installing postgresql-$major created a cluster"
+              echo "::error::a postgresql-$major cluster is still there"
               exit 1
             fi
           done
