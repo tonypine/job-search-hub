@@ -108,8 +108,8 @@ skip without it. Agent sessions do not get the repo's `.env`, so that variable i
 A package needs the database when its tests use `internal/testdatabase`:
 
 - Run `go test` on the changed packages that don't need the database. Don't run `go test ./...`.
-- Record each changed package that needs the database as `verified by CI (server-test)` in the
-  workpad `Validation` section and in the PR's testing evidence. Do not fake, stub out, or delete
+- Record each changed package that needs the database as `verified by CI (server-test)` in
+  the PR's testing evidence. Do not fake, stub out, or delete
   those tests to get a green run.
 - Never read, copy, or create `.env` files.
 
@@ -146,9 +146,10 @@ Publish with the scoped `github_push_branch` tool and merge only with `github_me
 1. Fetch the issue by its explicit ticket ID and read the current state.
 2. Route per the Status map above:
    - `Backlog` -> do not modify the issue; stop.
-   - `Todo` -> move to `In Progress` as the first tool call of the run, then bootstrap the workpad and
+   - `Todo` -> move to `In Progress` as the first tool call of the run, then
      start Step 1. If a PR is already attached, run the PR feedback sweep first.
-   - `In Progress` -> continue Step 1 / Step 2 from the workpad.
+   - `In Progress` -> continue Step 1 / Step 2 from the ticket's plan and events (`ticket_plan`,
+     `ticket_events`).
    - `In Review` -> follow Step 3.
    - `Merging` -> follow Step 3, item 3.
    - `Rework` -> follow Step 4.
@@ -158,13 +159,13 @@ Publish with the scoped `github_push_branch` tool and merge only with `github_me
 
 ## Step 1: Start or continue execution
 
-{% render "workpad_bootstrap", agent: agent %}
+Read the ticket's plan and events (`ticket_plan`, `ticket_events`) before new edits.
 
 {% render "reproduce_and_blast_radius" %}
 
 ## Step 2: Execution phase
 
-1. Implement against the workpad plan, checking items off as they land.
+1. Implement against the ticket's plan.
 2. Run the validation commands above for every package you touched; fix failures before pushing.
 3. Before pushing, review `git diff origin/main..HEAD` for debug output, stray files, and anything
    personal (names, emails, tokens, real company data).
@@ -172,8 +173,7 @@ Publish with the scoped `github_push_branch` tool and merge only with `github_me
    `github_create_pull_request`. The PR body covers what changed and why, testing evidence (commands
    and results, including the packages left as `verified by CI`), and follow-ups.
 5. Attach the PR URL to the issue with `linear_attach_url`.
-6. Run the PR feedback sweep, refresh the workpad so `Plan`, `Acceptance Criteria`, and `Validation`
-   match the finished work, then move the issue to `In Review` and end the turn.
+6. Run the PR feedback sweep, then move the issue to `In Review` and end the turn.
 
 {% render "pr_feedback_sweep" %}
 
@@ -193,8 +193,7 @@ Publish with the scoped `github_push_branch` tool and merge only with `github_me
 
 1. Re-read the issue and every human comment; write down what changes this attempt.
 2. Close the existing PR and start a fresh branch from `origin/main`.
-3. Keep the single workpad: move the old `Plan`, `Acceptance Criteria`, and `Validation` under
-   `### Superseded — attempt <n>`, write fresh ones, and run Steps 1-2 again.
+3. Run Steps 1-2 again.
 
 {% render "completion_bar" %}
 - Every package touched is either green under the local validation commands or listed as
@@ -206,5 +205,3 @@ Publish with the scoped `github_push_branch` tool and merge only with `github_me
 {% render "out_of_scope_backlog" %}
 
 {% render "dependency_guardrail", lockfile: "server/go.sum" %}
-
-{% render "workpad_template", agent: agent %}
