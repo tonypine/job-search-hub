@@ -2,8 +2,8 @@
 
 The hub will run its own Postgres 18 on the Mac (`docs/design/owned-database.md`), from a folder the
 install script and app updates put in place, with nothing from Homebrew. This folder builds that
-engine from the official source; `.github/workflows/postgres-engine.yml` publishes it as a GitHub
-Release asset, and `server/postgres-engine.lock` pins the asset by its SHA-256.
+engine from the official source; `.github/workflows/postgres-engine-build.yml` publishes it as a
+GitHub Release asset, and `server/postgres-engine.lock` pins the asset by its SHA-256.
 
 ## What's in it
 

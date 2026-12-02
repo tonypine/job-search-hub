@@ -34,7 +34,7 @@ rewrite of code that works, for a 28 MB database that Postgres handles without e
   (`internal/databasebackup`).
 - Tests that touch the database call `testdatabase.New`, which creates and migrates a fresh database
   per test through `HUB_TEST_DATABASE_URL`. 30 test packages use it. Locally that URL points at the
-  Compose Postgres; CI's `server-test` job runs a `postgres:18` service container and installs the
+  Compose Postgres; CI's `backend-test` job runs a `postgres:18` service container and installs the
   Postgres 18 client for the backup test.
 - The Mac app's Settings › Server starts, stops and restarts the server's LaunchAgent
   (`ServerLaunchAgent`). It knows nothing about the database.
@@ -291,7 +291,7 @@ carries the old engine is refused at start, with the newest dump in `backups/` n
 - ships no migration that needs the new major, and neither does a release that still ships the old
   engine: a failed upgrade runs the hub on the old one, migrations included.
 
-The upgrade path is tested in CI from 17 to 18 (`server-test` installs both, and
+The upgrade path is tested in CI from 17 to 18 (`backend-test` installs both, and
 `internal/postgresprocess` and `cmd/hub-server` run the move against them), so it works before the
 hub ever needs it.
 
@@ -358,16 +358,16 @@ on the Mac, now that Docker goes:
 - **The `postgres:18` service stays** for the store and tool suite. An owned database runs the same
   Postgres 18 SQL, and these tests are about the SQL, so a service container shared by every package
   is still the right way to run them.
-- `server-test` installs the `postgresql-17` and `postgresql-18` server packages from the PGDG
+- `backend-test` installs the `postgresql-17` and `postgresql-18` server packages from the PGDG
   repository it already adds, without their default clusters (one would take port 5432 from the
   service), instead of the client alone. It sets `HUB_TEST_POSTGRES_ENGINE=/usr/lib/postgresql/18`
   and `HUB_TEST_POSTGRES_OLD_ENGINE=/usr/lib/postgresql/17` for the lifecycle tests. The backup test
   keeps running, not skipping.
-- A new workflow, `postgres-engine.yml`, builds the Mac engine on a macOS runner when its recipe
-  changes or on demand, checks it, and publishes it as a release asset (`postgres-v18.<minor>-<n>`).
-  Its check: `otool -L` lists only system libraries and `@loader_path`, and a cluster from it starts,
-  dumps and restores from a folder outside the build. It runs only when the recipe changes, since
-  macOS minutes cost ten times Linux ones.
+- A new workflow, `postgres-engine-build.yml`, builds the Mac engine on a macOS runner when its
+  recipe changes or on demand, checks it, and publishes it as a release asset
+  (`postgres-v18.<minor>-<n>`). Its check: `otool -L` lists only system libraries and
+  `@loader_path`, and a cluster from it starts, dumps and restores from a folder outside the build.
+  It runs only when the recipe changes, since macOS minutes cost ten times Linux ones.
 
 ### What goes away
 

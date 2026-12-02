@@ -1,5 +1,5 @@
 # The Postgres engine the hub installs on the Mac: a GitHub Release asset that
-# .github/workflows/postgres-engine.yml built from scripts/postgres-engine/build.sh.
+# .github/workflows/postgres-engine-build.yml built from scripts/postgres-engine/build.sh.
 # A reader downloads url and refuses it unless its SHA-256 is sha256. The
 # workflow fails until these lines pin the newest release built from the
 # recipe, and prints the lines to commit. See scripts/postgres-engine/README.md.
